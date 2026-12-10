@@ -4,5 +4,5 @@
 // Ne placez JAMAIS une clé secret/service_role ni un mot de passe dans ce fichier.
 window.DUBAI_SUPABASE = {
   url: "https://fhlakneuzzvbipercibi.supabase.co",
-  key: "COLLE_ICI_LA_CLE_PUBLISHABLE"
+  key: "sb_publishable_LwQ3Bb6DBvQvnlMy1eiumA_YOCqxFnK"
 };
