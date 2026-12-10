@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#101b2b">
 <meta name="description" content="DUBAÏ HOUSE, boutique multi-catégories à Niamey : parfums, tissus, mode, chaussures, accessoires et informations sur les devises.">
-<title>DUBAÏ HOUSE — L'élégance du choix</title>
+<title>DUBAÏ HOUSE — L’élégance du choix</title>
+<meta name="robots" content="index,follow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
@@ -94,6 +95,7 @@
       <a href="#boutique">Boutique</a>
       <a href="#exchange">Exchange</a>
       <a href="#contact">Contact</a>
+      <a href="admin.html">Administration</a>
     </div>
     <p>© <span id="year"></span> DUBAÏ HOUSE. Tous droits réservés.<br>Site vitrine et catalogue de démonstration.</p>
   </div>
@@ -108,13 +110,65 @@
   </div>
 </footer>
 <a class="floatwa" href="https://wa.me/22790307102?text=Bonjour%20DUBA%C3%8F%20HOUSE%2C%20je%20vous%20contacte%20depuis%20votre%20site." target="_blank" rel="noopener">WhatsApp · Nous écrire</a>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
 <script>
 const WA='22790307102';
 function waLink(message){return 'https://wa.me/'+WA+'?text='+encodeURIComponent(message)}
 document.querySelectorAll('[data-product]').forEach(btn=>btn.addEventListener('click',()=>{location.href=waLink('Bonjour DUBAÏ HOUSE, je souhaite avoir des informations sur : '+btn.dataset.product+'. Pouvez-vous me communiquer le prix et la disponibilité ?')}));
 const search=document.getElementById('search'),filter=document.getElementById('categoryFilter');
 function filterProducts(){const q=search.value.toLowerCase().trim(),c=filter.value;document.querySelectorAll('.product').forEach(p=>{p.style.display=((c==='Tous'||p.dataset.cat===c)&&(!q||p.dataset.name.includes(q)||p.innerText.toLowerCase().includes(q)))?'':'none'})}
+
 search.addEventListener('input',filterProducts);filter.addEventListener('change',filterProducts);
+
+// Catalogue dynamique : les produits sont chargés depuis Supabase si la configuration existe.
+// Sans configuration ou en cas de panne, le catalogue de démonstration initial reste visible.
+async function loadManagedProducts(){
+  const configured = window.DUBAI_SUPABASE && window.DUBAI_SUPABASE.url && window.DUBAI_SUPABASE.key &&
+    !window.DUBAI_SUPABASE.url.includes('COLLE_ICI') &&
+    !window.DUBAI_SUPABASE.key.includes('COLLE_ICI');
+  if(!configured || !window.supabase?.createClient) return;
+  try{
+    const db = window.supabase.createClient(window.DUBAI_SUPABASE.url, window.DUBAI_SUPABASE.key);
+    const {data,error} = await db.from('products')
+      .select('id,name,category,description,price,image_url,available')
+      .order('created_at',{ascending:false});
+    if(error) throw error;
+    const grid = document.getElementById('products');
+    grid.innerHTML = '';
+    if(!data || !data.length){
+      const empty=document.createElement('p'); empty.className='note';
+      empty.textContent='Aucun article n’est actuellement publié. Contactez la boutique pour connaître les arrivages.';
+      grid.append(empty); return;
+    }
+    data.forEach(p=>{
+      const card=document.createElement('article');
+      card.className='product';
+      card.dataset.cat=p.category;
+      card.dataset.name=(p.name+' '+p.category+' '+(p.description||'')).toLowerCase();
+      const imgWrap=document.createElement('div'); imgWrap.className='prodimg';
+      const img=document.createElement('img'); img.loading='lazy'; img.src=p.image_url || 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=700&q=80'; img.alt=p.name;
+      const tag=document.createElement('span'); tag.className='tag'; tag.textContent=p.category;
+      imgWrap.append(img,tag);
+      const info=document.createElement('div'); info.className='prodinfo';
+      const cat=document.createElement('div'); cat.className='prodcat'; cat.textContent=p.available ? 'Disponible sur demande' : 'Indisponible actuellement';
+      const title=document.createElement('h3'); title.textContent=p.name;
+      const desc=document.createElement('p'); desc.textContent=p.description || '';
+      info.append(cat,title,desc);
+      if(p.price!==null && p.price!==undefined && p.price!==''){
+        const price=document.createElement('p'); price.style.fontWeight='700'; price.style.color='#172234';
+        price.textContent=new Intl.NumberFormat('fr-FR').format(Number(p.price))+' FCFA';
+        info.append(price);
+      }
+      const btn=document.createElement('button'); btn.className='ask'; btn.textContent=p.available?'Demander disponibilité':'Contacter la boutique';
+      btn.addEventListener('click',()=>{location.href=waLink('Bonjour DUBAÏ HOUSE, je souhaite des informations sur '+p.name+'. Pouvez-vous me confirmer le prix et la disponibilité ?')});
+      info.append(btn); card.append(imgWrap,info); grid.append(card);
+    });
+    filterProducts();
+  }catch(err){console.warn('Catalogue distant indisponible, affichage du catalogue de secours.',err);}
+}
+loadManagedProducts();
+
 document.querySelectorAll('[data-jump]').forEach(a=>a.addEventListener('click',()=>{filter.value=a.dataset.jump;filterProducts()}));
 document.getElementById('menuBtn').addEventListener('click',()=>document.getElementById('navlinks').classList.toggle('open'));
 document.querySelectorAll('#navlinks a').forEach(a=>a.addEventListener('click',()=>document.getElementById('navlinks').classList.remove('open')));
@@ -131,4 +185,4 @@ async function loadRates(){const status=document.getElementById('rateStatus');tr
 [amount,from,to].forEach(el=>el.addEventListener('input',convert));document.getElementById('rateSearch').addEventListener('input',renderRates);loadRates();
 </script>
 </body>
-</html>
+  </html>
